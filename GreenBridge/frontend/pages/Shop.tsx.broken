@@ -1,0 +1,169 @@
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { Filter, Search, X } from 'lucide-react';
+import { productsAPI } from '../services/api';
+import PriceRangeSlider from '../components/PriceRangeSlider';
+import CustomDropdown from '../components/CustomDropdown';
+
+const Shop = () => {
+  const [products, setProducts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  
+  const [filters, setFilters] = useState({
+    category: '',
+    minPrice: 0,
+    maxPrice: 50,
+    isOrganic: false,
+    isLocal: false,
+    search: '',
+    sort: '-createdAt'
+  });
+
+  const categories = ['Vegetables', 'Fruits', 'Dairy & Eggs', 'Herbs', 'Grains & Legumes'];
+  
+  const sortOptions = [
+    { value: '-createdAt', label: 'Newest First' },
+    { value: 'price', label: 'Price: Low to High' },
+    { value: '-price', label: 'Price: High to Low' },
+    { value: 'name', label: 'Name: A-Z' }
+  ];
+
+  useEffect(() => {
+    fetchProducts();
+  }, [filters]);
+
+  const fetchProducts = async () => {
+    try {
+      setLoading(true);
+      const params: any = {
+        sort: filters.sort
+      };
+
+      if (filters.category) params.category = filters.category;
+      if (filters.minPrice > 0) params.minPrice = filters.minPrice;
+      if (filters.maxPrice < 50) params.maxPrice = filters.maxPrice;
+      if (filters.isOrganic) params.isOrganic = true;
+      if (filters.isLocal) params.isLocal = true;
+      if (filters.search) params.search = filters.search;
+
+      const response = await productsAPI.getAll(params);
+      setProducts(response.data?.products || []);
+    } catch (error) {
+      console.error('Error fetching products:', error);
+      toast.error('Failed to load products');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCategoryChange = (category: string) => {
+    setFilters({
+      ...filters,
+      category: filters.category === category ? '' : category
+    });
+  };
+
+  const handlePriceChange = (min: number, max: number) => {
+    setFilters({
+      ...filters,
+      minPrice: min,
+      maxPrice: max
+    });
+  };
+
+  const clearFilters = () => {
+    setFilters({
+      category: '',
+      minPrice: 0,
+      maxPrice: 50,
+      isOrganic: false,
+      isLocal: false,
+      search: '',
+      sort: '-createdAt'
+    });
+  };
+
+  const FilterSection = () => (
+    <div className="space-y-8">
+      {/* Search */}
+      <div>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
+          <input
+            type="text"
+            placeholder="Search products..."
+            value={filters.search}
+            onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+            className="w-full pl-10 pr-4 py-2 bg-surface-light dark:bg-surface-dark border border-border-light dark:border-border-dark rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-text-main dark:text-white"
+          />
+        </div>
+      </div>
+
+      {/* Price Range */}
+      <PriceRangeSlider
+        min={0}
+        max={50}
+        defaultMinValue={filters.minPrice}
+        defaultMaxValue={filters.maxPrice}
+        onChange={handlePriceChange}
+      />
+
+      {/* Categories */}
+      <div className="pt-6 border-t border-border-light dark:border-border-dark">
+        <h3 className="text-lg font-bold mb-4 text-text-main dark:text-white">Categories</h3>
+        <div className="space-y-3">
+          {categories.map((cat) => (
+            <label key={cat} className="flex items-center gap-3 cursor-pointer group">
+              <input
+                type="checkbox"
+                checked={filters.category === cat}
+                onChange={() => handleCategoryChange(cat)}
+                className="w-5 h-5 rounded border-2 border-border-light dark:border-border-dark text-primary focus:ring-primary"
+              />
+              <span className="text-text-main dark:text-white group-hover:text-primary transition-colors">
+                {cat}
+              </span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* Qualities */}
+      <div className="pt-6 border-t border-border-light dark:border-border-dark">
+        <h3 className="text-lg font-bold mb-4 text-text-main dark:text-white">Qualities</h3>
+        <div className="space-y-3">
+          <label className="flex items-center gap-3 cursor-pointer group">
+            <input
+              type="checkbox"
+              checked={filters.isOrganic}
+              onChange={(e) => setFilters({ ...filters, isOrganic: e.target.checked })}
+              className="w-5 h-5 rounded border-2 border-border-light dark:border-border-dark text-primary focus:ring-primary"
+            />
+            <span className="text-text-main dark:text-white group-hover:text-primary transition-colors">
+              Organic
+            </span>
+          </label>
+          <label className="flex items-center gap-3 cursor-pointer group">
+            <input
+              type="checkbox"
+              checked={filters.isLocal}
+              onChange={(e) => setFilters({ ...filters, isLocal: e.target.checked })}
+              className="w-5 h-5 rounded border-2 border-border-light dark:border-border-dark text-primary focus:ring-primary"
+            />
+            <span className="text-text-main dark:text-white group-hover:text-primary transition-colors">
+              Local
+            </span>
+          </label>
+        </div>
+      </div>
+
+      {/* Clear Filters */}
+      <button
+        onClick={clearFilters}
+        className="w-full py-2 px-4 border border-border-light dark:border-border-dark rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors text-text-main dark:text-white font-medium"
+      >
+        Clear All Filters
+      </button>
+    </div>
